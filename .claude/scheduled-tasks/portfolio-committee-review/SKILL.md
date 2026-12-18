@@ -945,16 +945,40 @@ the book: construction, risk, and the regime it is being run into.
        same names raises a concentration the compliance hub will keep passing.
        Recompute it for the book you are PROPOSING, not only the one you were
        handed.
-     - **THERE IS NO CORRELATION DATA IN THIS SYSTEM, AND YOU MUST NOT WRITE AS
-       IF THERE WERE.** No table carries a correlation, a covariance or an
-       up/down capture ratio for anything, and FMP prices only 16 of the 27
-       mutual funds these books hold, so one cannot be computed for the sleeves
-       that matter either. Composition overlap, the look-through columns and
-       the weighted sleeve readings above are what the book actually offers,
-       and they are enough to argue complementarity. A sentence implying a
-       portfolio variance or marginal-risk calculation was run is a fabricated
-       measurement — report the limit instead, the same way an unmeasurable
-       compliance rule is reported rather than guessed.
+     - **THERE IS NO PAIRWISE CORRELATION IN THIS SYSTEM, AND YOU MUST NOT
+       WRITE AS IF THERE WERE.** No table carries a correlation or a covariance
+       **between two securities**, YCharts does not sell one (its correlation
+       family is *vs Broad Asset Class / vs Category / vs Peer Group* —
+       fund-against-population, never fund-against-fund), and FMP prices only
+       16 of the 27 mutual funds these books hold, so none can be computed for
+       the sleeves that matter either. A sentence implying a portfolio-variance
+       or marginal-risk calculation was run is a fabricated measurement —
+       report the limit instead, the same way an unmeasurable compliance rule
+       is reported rather than guessed.
+     - **AN UP/DOWN CAPTURE RATIO DOES EXIST — THIS FILE SAID IT DID NOT, AND
+       THAT WAS WRONG** (corrected 18 Nov 2026). `securities2.upside_downside_
+       5y_vs_category` and `_vs_pg` are populated on 42 of 43 held funds, 26 of
+       28 watched and 31 of 33 proxies, and **"Upside/Downside 5Y" is a
+       10%-weighted row in both cohorts of `lib/fundScorecard.ts`** — so the
+       committee was being told a metric did not exist while the firm's own
+       monitoring scorecard graded every fund on it. Use it: it is the one
+       behavioural column that distinguishes two funds a rank cannot.
+       **It is measured against the fund's CATEGORY or PEER GROUP, never
+       against this book**, so it says how a fund behaves in up versus down
+       months for its category and nothing about how two holdings move
+       together. That is why it does not repair the pairwise limit above.
+     - **THE BOOK'S OWN PAIR IS ON `portfolio` AND NOTHING HAS EVER READ IT.**
+       `upside_downside_{1y,3y,5y,all}` and `tracking_error_{1y,3y,5y}` — the
+       bare form, i.e. **vs Broad Asset Class** — are populated 1y and all-time
+       on 18 of 19 books (3y/5y null until Apr 2027, same track-record reason
+       as `historical_sharpe_3y`). Hybrid Balanced reads tracking error 1.71%
+       and up/down 0.948 (1y) / 0.806 (all-time). `model_portfolio_benchmarks`
+       carries neither and needs neither — the bare form is already measured
+       against the broad asset class. **This is the only column in the system
+       on the basis APPENDIX E of the process document screens on** ("tracking
+       error > 10% vs broad asset class"); no book is near it, the widest being
+       Equity Income at 9.66%. `securities2` has no bare equivalent, so that
+       clause still cannot be run per holding — say which basis you used.
      - **BETA, R-SQUARED AND TRACKING ERROR DESCRIBE A RELATIONSHIP TO A
        CATEGORY OR AN INDEX, NEVER TO THIS BOOK.** Reading one as a holding's
        contribution to portfolio risk is the same error as reading tracking
