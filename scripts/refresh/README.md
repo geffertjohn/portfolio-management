@@ -809,6 +809,85 @@ first `-Apply` run on 6 Nov ended up partially applied, with a stranded
 part: `watch-trigger.cmd` clears it before each launch, but a lock plus a live
 Excel at 05:30 is how one hang costs two runs.
 
+### Diagnosing an empty column — ask WHICH defect before repairing it
+
+```bash
+scripts/refresh/diagnose-columns.ps1                                  # the three it was written for
+scripts/refresh/diagnose-columns.ps1 -Columns historical_sharpe_3y    # any header
+scripts/refresh/diagnose-columns.ps1 -Holdings BIMIX,WATIX            # the Holdings blocks
+```
+
+Read-only — it opens, prints and closes without saving. **Three defects present
+identically** as a NULL the importer cannot distinguish from a figure the vendor
+does not publish, and each needs a different repair:
+
+| what you see | real cause | repair |
+|---|---|---|
+| formulas that stop at a row, or an interior gap | fill-down never extended | `fill-sheet-formulas.ps1` |
+| no formula anywhere, header present | values pasted once | clear and re-fill |
+| **no header at all** | the column was never on the sheet | `add-sheet-columns.ps1` |
+
+`fill-sheet-formulas.ps1` is a deliberate **no-op on the last two** — its `$src`
+is the last row holding a formula, so `$src -eq 0` skips the column rather than
+authoring a `YCP()` string. That is right, and it is why running it and seeing
+"nothing to fill" is not evidence the column is healthy.
+
+**The third row is what bit on 18 Nov 2026.** `historical_sortino_1y`,
+`historical_sortino_3y` and `historical_sharpe_1y` are columns on `securities2`
+and were never headers on this sheet, while `historical_sharpe_3y` beside them
+had one all along at 107 of 107 rows. Their stored values were residue from a
+deleted import path, last written 6 Apr 2026 — which is why they were present on
+exactly the 44 funds whose rows date from that day and absent on all 66 added
+since. **A vendor gap cannot partition on row provenance**; that partition is
+the tell, and it was first mis-read as formulas stopping short. Fixed by adding
+the three columns, which needed no `ALTER TABLE` — the reverse of the usual
+order.
+
+**DIFF THE TWO LISTS; DO NOT REASON FROM VALUE COUNTS.** The 18 Nov repair was
+driven by which rows carried a value, and that found three columns when there
+were nine. `dump-sheet-headers.ps1` writes the sheet's row-2 headers to the Mac
+share so the comparison against `information_schema` happens in bash, where the
+DB column list already is. Run it **both ways** — a DB column with no header can
+never be written, and a header with no DB column fails the ENTIRE upsert batch
+unless it is in `fundBulkUpload`'s `SKIP_COLS` (all 21 of today's are).
+Remember `COLUMN_REMAP` when diffing, or the three bare credit headers read as
+orphans.
+
+**A STALE COLUMN IS WORSE THAN AN EMPTY ONE, AND THE APP WILL NOT SHOW YOU.**
+The 20 Nov pass found six more with the same provenance signature — `stock_net`,
+`bond_net`, `cash_net`, `north_america_total_exposure_generic`,
+`eps_growth_1_yr_generic`, `sales_growth_1_yr_generic` — and these held April
+figures rather than nulls. **No app surface reads any of them**, so nothing
+rendered wrong; the committee queries SQL directly and quoted FAGIX's 24.77%
+equity sleeve as current when it was seven months old. When triaging, ask who
+reads the column *outside* the React app before concluding an unread column is
+harmless.
+
+**An unsourced column is not automatically a defect.** `one_month_total_return`,
+`three_month_total_return`, `ytd_total_return` and the three
+`annualized_daily_*_total_return` have no header either, hold **0 values on
+every fund row**, and have populated `*_nav` twins on the sheet. Adding them
+would cost 107 YCharts calls each every morning for a figure already present
+under another name. Empty with a populated twin — leave it.
+
+**After adding a column, RUN THE REFRESH.** `add-sheet-columns.ps1` pastes with
+calculation manual, so a new column reads the MODEL column's cached value until
+`CalculateFullRebuild` — measured here as `3862509255`, APDFX's assets under
+management, sitting in all three new cells. An import in that window writes
+3.86bn into a Sharpe column, so this is a live hazard rather than a cosmetic
+one. Check the FORMULA to verify the structure, then recalculate before trusting
+a value.
+
+**`-Holdings` matches on a SUFFIX, not equality.** Column A of the Holdings
+sheet is a live `='Securities '!B<row>` reference, and that column carries the
+vendor's prefixed symbol — `M:APDFX` for a mutual fund, a bare ticker for an
+ETF. An equality test finds nothing and prints "no block found", which reads as
+a missing block when the block is fine; a first run of this script mis-diagnosed
+seven funds that way. Those seven return **10** holding rows and BIL returns
+19 because **that is what the vendor discloses** — the row count, the summed
+weights and the separately fetched `percent_of_assets_in_top_25_holdings` agree
+to 0.00pp on every one of them.
+
 ### Deploying a macro change
 
 `Ycharts.bas` is versioned here as text because the workbook is binary. Until

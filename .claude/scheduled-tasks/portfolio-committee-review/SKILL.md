@@ -900,15 +900,27 @@ the book: construction, risk, and the regime it is being run into.
        look-through equity appears to fall **65.10% → 56.10%**, a nine-point
        collapse, **and the whole of it is three nulls** — INTF, ARMIX and
        MNHAX are all WATCHED rather than held, and `stock_net`, `bond_net` and
-       `cash_net` are null on all three while every held fund carries them.
-       The same arithmetic over `emerging_market_exposure_generic`, which IS
-       populated on all eight, is sound: **4.85% → 4.32%**. Before quoting any
-       before/after, count how many of the funds on each side carry the
-       column, and report a figure only where the coverage is complete —
-       otherwise say which funds are missing it and that the comparison cannot
-       yet be made. A newly watched fund is the normal case for this: the
-       workbook reaches it in stages, so the composition columns arrive after
-       the ticker does.
+       `cash_net` were null on all three. The same arithmetic over
+       `emerging_market_exposure_generic`, which IS populated on all eight, is
+       sound: **4.85% → 4.32%**. Before quoting any before/after, count how
+       many of the funds on each side carry the column, and report a figure
+       only where the coverage is complete — otherwise say which funds are
+       missing it and that the comparison cannot yet be made.
+     - **THE REASON THOSE THREE WERE NULL WAS NOT A STAGING LAG, AND THIS
+       PASSAGE USED TO SAY IT WAS** (corrected 20 Nov 2026). It read "every
+       held fund carries them" and explained the gap as the workbook reaching
+       a newly watched fund in stages. Both halves were false: **`stock_net`,
+       `bond_net`, `cash_net` and `north_america_total_exposure_generic` had
+       no header on the `Securities` sheet at all**, so the importer never
+       wrote them and NO security created after 6 Apr 2026 carried one —
+       VBTLX, held since 5 Oct, was null alongside the watched three. The
+       values on the older 42 rows were residue from a deleted import path,
+       so what the memo of 19 Nov quoted as FAGIX's current 24.77% equity
+       sleeve was seven months old. Headers added 20 Nov 2026; all 107 ticker
+       rows now carry `=YCP()`. **The lesson survives the correction and is
+       the more general one: a column that is null on a fund you did not
+       expect is a reason to check the SHEET, not to wait for the next
+       refresh.**
      - **A FUND THAT IS THE ONLY SOURCE OF AN EXPOSURE IS WORTH MORE THAN ITS
        RANK.** BIMIX is the standing case: at 11.00% of Hybrid Balanced and
        3.66 years it produces the ENTIRE short-duration tilt of a 29.00% bond

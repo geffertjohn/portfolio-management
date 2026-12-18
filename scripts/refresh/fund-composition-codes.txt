@@ -126,3 +126,66 @@ effective_maturity_generic
 # so this is a second reading for a fund that carries no effective duration -
 # NOT a substitute. Never mix the two in one comparison unsaid.
 duration_generic
+# THREE COLUMNS THE DB HAS AND THE SHEET NEVER DID (18 Nov 2026). The reverse
+# of the usual order: `securities2` has carried historical_sortino_1y,
+# historical_sortino_3y and historical_sharpe_1y since April, so there is no
+# ALTER TABLE to do - the `Securities` sheet simply has no header for any of
+# them, and `historical_sharpe_3y` beside them has had one all along.
+#
+# So the values in those three columns are NOT stale figures from a formula
+# that stopped. They are RESIDUE from a deleted import path, last written
+# 6 Apr 2026, and the partition proves it: present on 40 of the 44 funds whose
+# rows date from that day, absent on all 66 rows added since. The same shape as
+# `*_total_return_nav` on stocks.
+#
+# It read as a vendor coverage gap. The codes are documented Metrics codes on
+# BOTH fund tabs, and the sibling that IS on the sheet populates 107 of 107
+# rows - so nothing was ever wrong with the metric or the vendor.
+#
+# What it cost: no watchlist candidate and no benchmark proxy has a Sortino at
+# all, and APPENDIX E of the firm's process document screens on Sortino at 3Y
+# and 5Y. The 5Y pair is a separate addition and is deliberately not here -
+# `securities2` has no column for it, so adding it would fail the upsert batch.
+historical_sharpe_1y
+historical_sortino_1y
+historical_sortino_3y
+
+# SIX MORE COLUMNS THE DB HAD AND THE SHEET NEVER DID (found 20 Nov 2026 by
+# diffing the sheet's row-2 headers against `securities2`, which is the check
+# that should have been run the first time rather than reasoning from value
+# counts). Identical signature to the three Sortino/Sharpe columns above:
+# populated on the rows created 6 Apr 2026 and on NOTHING added since - 42 of
+# 42 for the three allocation columns and north_america, 24 of 42 for the
+# growth pair, 0 of 66 for every row created later.
+#
+# WHY THEY MATTER MORE THAN THE SORTINO THREE. Those were merely absent; these
+# are WRONG. `stock_net` is read straight out of SQL by the committee, and the
+# Hybrid Balanced memo of 19 Nov 2026 quoted FAGIX's 24.77% equity sleeve - a
+# high-yield bond fund holding a quarter equity was one of that review's
+# findings - as a current figure when it was seven months old. No app surface
+# reads any of the six (they are declared on `SecurityDetail` and never
+# accessed; the only readers of the growth pair take them off the BENCHMARK
+# row), so this cost the committee rather than the UI, which is why nothing
+# looked wrong on screen.
+#
+# `bond_net` is also the denominator the `_morn` credit identity needs per
+# fund, and converting a rating bucket from sleeve-share to NAV-share means
+# multiplying by it. It was null on every held fund, so neither could be done.
+stock_net
+cash_net
+north_america_total_exposure_generic
+eps_growth_1_yr_generic
+sales_growth_1_yr_generic
+# BOND IS THE ONE ASSET CLASS WITH NO PUBLISHED NET, and this is not a
+# spelling variant like the entries in KNOWN_ALIASES. The vendor documents
+# `_net` for stock, cash, convertible and preferred, and for bonds only
+# `bond_long` and `bond_short`. `bond_net` appears nowhere in the 2,157-code
+# reference - yet `=YCP($B3,CD$2)` against that exact header returns a figure
+# on all 19 rows of the `Model Portfolios` sheet and refreshed this morning,
+# so the add-in resolves it. Kept as `bond_net` because `portfolio` and
+# `model_portfolio_benchmarks` already use that name and the fund side then
+# joins the book side without translating - the same reason the credit ladder
+# takes the `_generic` form. If it ever returns an error for a FUND rather
+# than a model portfolio, remove it and derive net from `bond_long` minus
+# `bond_short`; the two columns would have to be added first.
+bond_net
