@@ -2248,15 +2248,50 @@ forty percent each, which `hasConvictionTiers` already says in the model editor.
     RSIYX while QVAL, NAMAX and FSMVX sat on the list competing for the same
     sleeve, and OBSIX (Small Growth) was offered nothing at all. The footer
     went 15 of 16 holdings to 16 of 16.
-  - **`POOLED_SLEEVES` is a LIST, not "every sleeve the taxonomy does not
+  - **THE BOND SLEEVES POOL TOO, AND THAT GAP WAS LIVE FOR A MONTH**
+    (18 Dec 2026). Morningstar's bond vocabulary is far finer than the firm's
+    four fixed-income rows, so within one bond sleeve the vendor categories ARE
+    the substitutes — the same structural reason as mid and small cap, reached
+    from the other direction. Two holdings were being offered **nothing at
+    all**, and the review that found it had to be driven by hand:
+    - **`multi_sector_fixed_income`** carries `Global Bond-USD Hedged` *and*
+      `Multisector Bond`. PGNPX and IAGG are the former and saw zero, while all
+      five watched candidates (DFLEX, NWQIX, NWXHX, RCTIX, XAGG) are the latter
+      and were visible only to VMSAX. **The Hybrid Conservative Balanced annual
+      review showed "(none)" against PGNPX**, so the advisor had to type the
+      instruction naming the replacement. The substitutability question was
+      already settled by the category map's own comment: a global bond fund is
+      multi-sector here because the sleeve it fills "is sector diversification,
+      not currency exposure".
+    - **`ig_intermediate_fixed_income`** carries `Intermediate Core Bond` and
+      `Intermediate Core-Plus Bond`. **GIBIX is the only core-PLUS holding and
+      saw zero**, while MMNWX, VBTLX and WATIX sat on the list as core ideas
+      competing for the same 41% sleeve. This was recorded here as a future
+      risk — "if a core-plus idea is ever added" — and the live case was the
+      reverse and already present.
+    - **`non_ig_fixed_income` is pooled PRECAUTIONARILY.** `High Yield Bond` is
+      the only category mapped to it, so pooling changes nothing today. It is
+      included because **a new category mapped to an EXISTING sleeve raises no
+      import warning** — `unplacedCategories` fires on an *unmapped* category —
+      so a second spelling would reopen the gap silently. `ig_short` has no
+      mapped category at all and is left out rather than listed for symmetry.
+  - **`POOLED_SLEEVES` is STILL a LIST, not "every sleeve the taxonomy does not
     split".** Non-US developed is also one row, and pooling it would offer
     TIBIX — a global allocation fund placed there by a per-ticker override —
-    against two foreign large-blend index funds. One sleeve holding things
-    that are not substitutes for each other is a judgement about the book, not
-    something to derive. Large cap, foreign, emerging and every bond sleeve
-    still match on the exact category.
+    against the four Foreign Large Blend funds. One sleeve holding things that
+    are not substitutes for each other is a judgement about the book, not
+    something to derive. **The bond sleeves were added because their categories
+    were CHECKED against the book and found to be substitutes, not because the
+    taxonomy gives them one row each.** Large cap still matches on the exact
+    category, because the taxonomy genuinely splits it three ways.
+    - **Emerging markets needs nothing, and the reason is worth knowing**: the
+      two spellings this document records (`Diversified Emerging Mkts` and
+      `Diversified Emerging Markets`) are no longer both live — VEMAX has moved
+      to the spelled-out form, so all six held and watched emerging funds share
+      one category and already match. **Both keys stay in the map** per gotcha
+      23; what changed is only that pooling would be a no-op.
   - The builder is **`watchlistAlternativesByKey`**, renamed from
-    `…ByCategory`: calling it a category grouping when two sleeves group by
+    `…ByCategory`: calling it a category grouping when five sleeves group by
     something else is how a name starts lying. `alternativesFor` takes the
     holding's `security_id` as well as its category, because the sleeve
     resolves through `ASSET_CLASS_OVERRIDES`, which is keyed by ticker. The freeze still

@@ -429,29 +429,67 @@ export function categoryKey(category: string | null | undefined): string | null 
 }
 
 /**
- * The sleeves whose alternatives are pooled across styles.
+ * The sleeves whose alternatives are pooled across vendor categories.
  *
- * **Because the firm's own taxonomy does not split them.** `ASSET_CLASS_ROWS`
- * gives large cap three rows — blend, growth and value — and mid and small one
- * row each. A fund is judged against the sleeve it would fill, so where the
- * taxonomy says style is not a distinguishing feature, the alternatives should
- * not pretend it is: FTZIX and AVERX are Mid-Cap Blend and compete with every
+ * **Because the firm's own taxonomy is coarser than the vendor's.**
+ * `ASSET_CLASS_ROWS` gives large cap three rows — blend, growth and value —
+ * and mid cap, small cap and each bond sleeve one row each. A fund is judged
+ * against the sleeve it would fill, so where the taxonomy says the vendor's
+ * finer label is not a distinguishing feature, the alternatives must not
+ * pretend it is: FTZIX and AVERX are Mid-Cap Blend and compete with every
  * mid-cap idea on the list, not only the one that shares their style label.
  *
- * **It is a list, not "every unsplit sleeve", on purpose.** Non-US developed is
- * also a single row, and pooling it would offer TIBIX — a global allocation
- * fund placed there by a per-ticker override — against two foreign large-blend
- * index funds. One sleeve holding things that are not substitutes for each
- * other is a judgement about the book, not something to derive.
+ * **THE BOND SLEEVES WERE THE SAME DEFECT AND IT WAS LIVE, NOT LATENT**
+ * (18 Dec 2026). Morningstar's bond vocabulary is much finer than the firm's
+ * four fixed-income rows, so within one bond sleeve the vendor categories ARE
+ * the substitutes — the same structural reason as mid and small cap, arrived
+ * at from the other direction. Two holdings were being offered nothing at all:
+ *
+ *   - `multi_sector_fixed_income` carries both `Global Bond-USD Hedged` and
+ *     `Multisector Bond`. PGNPX and IAGG are the former and saw ZERO
+ *     alternatives, while all five watched candidates — DFLEX, NWQIX, NWXHX,
+ *     RCTIX, XAGG — are the latter and were visible only to VMSAX. The
+ *     category map's own comment already settles the substitutability
+ *     question: a global bond fund is multi-sector here because "the sleeve it
+ *     is bought to fill is sector diversification, not currency exposure".
+ *     This surfaced on the Hybrid Conservative Balanced annual review, where
+ *     the advisor had to name the replacement for PGNPX by hand because the
+ *     Considerations screen showed "(none)".
+ *   - `ig_intermediate_fixed_income` carries `Intermediate Core Bond` and
+ *     `Intermediate Core-Plus Bond`. GIBIX is the only core-PLUS holding and
+ *     saw zero, while MMNWX, VBTLX and WATIX sat on the list as core ideas
+ *     competing for the same 41% sleeve.
+ *
+ * `non_ig_fixed_income` is pooled too and is PRECAUTIONARY: `High Yield Bond`
+ * is the only category mapped to it today, so pooling changes nothing now. It
+ * is included because a second spelling arriving there would reopen the gap
+ * SILENTLY — the import warning fires on an UNMAPPED category, so a new
+ * category someone maps to an existing sleeve raises nothing. `ig_short` has
+ * no mapped category at all and is therefore left out rather than listed for
+ * symmetry.
+ *
+ * **It is still a list, not "every unsplit sleeve", on purpose.** Non-US
+ * developed is also a single row, and pooling it would offer TIBIX — a global
+ * allocation fund placed there by a per-ticker override — against four foreign
+ * large-blend index funds. One sleeve holding things that are not substitutes
+ * for each other is a judgement about the book, not something to derive. The
+ * bond sleeves are added here because their categories were CHECKED against
+ * the book and found to be substitutes, not because the taxonomy has one row.
  */
-const POOLED_SLEEVES = new Set<AssetClassKey>(['us_mid_cap', 'us_small_cap'])
+const POOLED_SLEEVES = new Set<AssetClassKey>([
+  'us_mid_cap',
+  'us_small_cap',
+  'ig_intermediate_fixed_income',
+  'non_ig_fixed_income',
+  'multi_sector_fixed_income',
+])
 
 /**
  * The key a holding and a watchlist idea must SHARE to be alternatives.
  *
- * Exact `category_name` for most sleeves, the sleeve itself for the pooled
- * ones above. Prefixed so a sleeve key can never collide with a category that
- * happens to spell the same.
+ * Exact `category_name` for the large-cap and non-US sleeves, the sleeve
+ * itself for the pooled ones above. Prefixed so a sleeve key can never collide
+ * with a vendor category that happens to spell the same.
  */
 export function alternativeKey(
   security: { security_id: string; category_name: string | null },
@@ -471,9 +509,10 @@ export function alternativeKey(
  * workbook has not reached yet, and neither can be compared on a category it
  * does not carry.
  *
- * **Named "ByKey", not "ByCategory", because mid- and small-cap pool across
- * styles** — see `alternativeKey`. Calling it a category grouping when two of
- * the sleeves group by something else is how a name starts lying.
+ * **Named "ByKey", not "ByCategory", because the mid-cap, small-cap and bond
+ * sleeves pool across vendor categories** — see `alternativeKey`. Calling it a
+ * category grouping when five of the sleeves group by something else is how a
+ * name starts lying.
  */
 export function watchlistAlternativesByKey(
   // `ProspectIdeaLite` is the MINIMUM shape, so this takes either fetch's
