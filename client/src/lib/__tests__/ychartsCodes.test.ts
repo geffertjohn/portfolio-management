@@ -75,6 +75,17 @@ const KNOWN_ALIASES: Record<string, string> = {
   // Documented: `aaa_bond_exposure`. Carried on the Securities sheet since
   // before the reference was checked; deliberately not "corrected", because
   // repointing a populated column buys nothing on its own.
+  // NOT A SPELLING VARIANT, and the only member of this list that is not one.
+  // The vendor publishes `_net` for stock, cash, convertible and preferred but
+  // for bonds only `bond_long` and `bond_short` — `bond_net` is absent from all
+  // 2,157 codes. It is here because `=YCP($B3,CD$2)` against that exact header
+  // returns a figure on all 19 rows of the `Model Portfolios` sheet, so the
+  // add-in resolves it; and it is named `bond_net` because `portfolio` and
+  // `model_portfolio_benchmarks` already are, so the fund side joins the book
+  // side without translating. The replacement named below is therefore a
+  // DERIVATION, not a repointing: if this ever errors for a fund, add both
+  // documented columns and compute the difference.
+  bond_net: 'bond_long minus bond_short (the vendor publishes no net for bonds)',
   aaa_bond_exposure_generic: 'aaa_bond_exposure',
   // Documented: `consumer_defensive_exposure` — this one ADDS the suffix.
   consumer_defensive_exposure_generic: 'consumer_defensive_exposure',

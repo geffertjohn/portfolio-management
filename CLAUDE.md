@@ -934,6 +934,90 @@ one fund's `security_name` is the expected state, not a broken formula. It
 clears on the first `CalculateFullRebuild`, which is the unattended run.
 Check the FORMULA, not the value, when auditing a freshly added column.
 
+**THREE COLUMNS THE DB HAD AND THE SHEET NEVER DID** (found 18 Nov 2026, fixed
+on the 19th). `historical_sortino_1y`, `historical_sortino_3y` and
+`historical_sharpe_1y` read as populated on **40 of the 44 held funds and 0 of
+the 66 rows created since** — all 28 watched funds, all 33 benchmark proxies,
+and the four held funds added later (VBTLX 5 Oct; VMSAX, VIGAX, VVIAX 3 Nov) —
+while every neighbouring risk column read 66/66 on those same added rows.
+
+- **A vendor gap cannot partition on row provenance**, which is what made the
+  partition diagnostic rather than merely odd. The first reading of it, recorded
+  here, was that the cells were hard values or that the formulas stopped short.
+  **Both were wrong, and the real answer is simpler: the `Securities` sheet had
+  no header for any of the three.** `historical_sharpe_3y` sat beside them with
+  one all along, at 107 of 107 rows. So the importer never wrote them at all.
+- **The values were RESIDUE from a deleted import path**, last written
+  **6 Apr 2026** — the `created_at` of every row carrying one — which is why the
+  partition fell exactly on that day's rows. The same shape as
+  `*_total_return_nav` on stocks. Nothing was ever wrong with the metric or the
+  vendor: all four are documented Metrics codes on both fund tabs.
+- **Fixed by adding the three columns**, not by dropping them — the DB columns
+  already existed, so this was the reverse of the usual order and needed no
+  `ALTER TABLE`. Added with `add-sheet-columns.ps1` (copy-never-author) at
+  columns EU/EV/EW, verified carrying `=YCP($B<row>,<col>$2)` on all 107 ticker
+  rows, and the codes are now pinned in `fund-composition-codes.txt` so
+  `ychartsCodes.test.ts` validates them.
+  - **A newly added column reads the MODEL column's cached value until a full
+    recalculation** — measured here as `3862509255`, APDFX's assets under
+    management, sitting in all three. That is the documented state above, and it
+    is a live hazard rather than a cosmetic one: an import in that window writes
+    3.86bn into a Sharpe column. **Run the refresh after adding a column**;
+    `CalculateFullRebuild` is what clears it, and the unattended run does it
+    before importing.
+- **The scorecard was NOT affected** — `lib/fundScorecard.ts` reads none of the
+  three, which is why this went unnoticed for seven months. What it cost was
+  comparison: **no watchlist candidate and no benchmark proxy had a Sortino at
+  all**, and APPENDIX E of the process document screens on Sortino at 3Y and 5Y.
+  The **5Y pair is still absent** and is a separate addition: `securities2` has
+  no column for it, so adding the code alone would fail the whole upsert batch.
+- Do not "fix" it by dropping the columns: `PortfolioOverview` renders Sharpe 1Y
+  and Sortino 1Y from `portfolio`, where both are populated on 18 of 19 books.
+  The defect was on `securities2` only.
+
+**SIX MORE, AND THESE WERE WRONG RATHER THAN MERELY ABSENT** (found 20 Nov 2026
+by DIFFING the sheet's row-2 headers against `securities2` — the check that
+should have been run the first time instead of reasoning from value counts).
+`stock_net`, `bond_net`, `cash_net` and `north_america_total_exposure_generic`
+read 42 of 42 on the 6 Apr fund rows and **0 of 66** on everything added since;
+`eps_growth_1_yr_generic` and `sales_growth_1_yr_generic` read 24 and 0. Same
+provenance signature, same cause: no header on the `Securities` sheet.
+
+- **THE SORTINO THREE WERE EMPTY; THESE HELD A STALE NUMBER**, which is the
+  worse shape. **No app surface reads any of the six** — the first four are
+  declared on `SecurityDetail` and never accessed, and the only readers of the
+  growth pair take them off the *benchmark* row — so nothing looked wrong on
+  screen. **The committee reads SQL directly, and that is who it cost**: the
+  Hybrid Balanced memo of 19 Nov 2026 quoted FAGIX's **24.77% equity sleeve** as
+  a current figure (a high-yield bond fund holding a quarter equity was one of
+  that review's findings) when the value was seven months old.
+- **`bond_net` is also the denominator the `_morn` credit identity needs per
+  fund**, and converting a rating bucket from sleeve-share to NAV-share means
+  multiplying by it. It was null on every held fund, so neither could be done
+  from `securities2` alone.
+- **BOND IS THE ONE ASSET CLASS WITH NO PUBLISHED NET, and `bond_net` is NOT a
+  spelling variant** like the other `KNOWN_ALIASES` entries. The vendor
+  documents `_net` for stock, cash, convertible and preferred, and for bonds
+  only `bond_long` and `bond_short`; `bond_net` appears nowhere in the
+  2,157-code reference. It is used anyway because **`=YCP($B3,CD$2)` against
+  that exact header returns a figure on all 19 rows of the `Model Portfolios`
+  sheet** and refreshes every morning, so the add-in resolves it — the
+  `aaa_bond_exposure_generic` case. Kept under that name because `portfolio` and
+  `model_portfolio_benchmarks` already use it, so the fund side joins the book
+  side without translating. Its alias entry names a **derivation**, not a
+  repointing: if it ever errors for a fund, add both documented columns and
+  subtract.
+- **Six more columns are unsourced and are NOT a defect**: `one_month_total_return`,
+  `three_month_total_return`, `ytd_total_return` and the three
+  `annualized_daily_*_total_return`. They are the non-NAV forms, they hold **0
+  values on every fund row**, and the NAV forms beside them are on the sheet and
+  populated. Empty is not stale — nothing can read a wrong number out of them —
+  so they were left alone rather than adding 642 YCharts calls a morning for
+  columns with a populated twin.
+- **The invariant on the other side of the diff holds**: all 21 sheet headers
+  with no `securities2` column are in `fundBulkUpload`'s `SKIP_COLS`, which is
+  what stops gotcha 7 firing on every import.
+
 ### Is the manager active, or tracking the index? (`tracking_error_*`)
 
 **The monitoring scorecard scores R-Squared HIGHER-IS-BETTER**
@@ -1115,6 +1199,53 @@ freshly added column.
     the ENTIRE upsert batch. **`aaa_bond_exposure_generic` is deliberately not
     remapped**: the sheet has carried that header for months and YCharts
     accepts it, so the suffix is an alias rather than a strict code.
+
+- **THE `_morn` PAIR IS PERCENT OF NAV AND THE FAMILY HAS THREE LEGS, AND THE
+  THIRD IS MISSING FROM `securities2`** (settled 18 Nov 2026 — the preceding
+  bullets' "does not reconcile" is about the SEVEN RATING BUCKETS, which are a
+  different family and still stands). The identity is
+  **`investment_grade_bond_allocation_morn` + `high_yield_bond_allocation_generic`
+  + `not_rated_bond_allocation_morn` = `bond_net`**, every term a share of NAV.
+  Confirmed on the two rows where all three exist, Hybrid Balanced and its
+  benchmark: **29.16 + 2.05 − 1.43 = 29.78 against a `bond_net` of 29.99**
+  (−0.21pp), and **30.09 + 3.20 + 0.03 = 33.32 against 33.66** (−0.34pp).
+  - **`high_yield_bond_allocation_generic` is on `portfolio` and
+    `model_portfolio_benchmarks` and NOT on `securities2`**, which is the whole
+    reason the per-fund sums never closed for a high-yield fund. It is a
+    documented code on the Mutual Fund, ETF & CEF *and* Model Portfolio Metrics
+    tabs ("High Yield Bond"), so the gap is a missing column on the `Securities`
+    sheet and nothing more.
+  - **Substituting the rating buckets for the absent leg closes it**, which is
+    the corroboration: IG + not-rated + (BB+B+below-B, converted from
+    sleeve-share to NAV by × `bond_net`) lands within **1.05pp on 19 of 33**
+    funds carrying the set and within 2.6pp on **27 of 33**, the residual
+    spanning −6.05pp to +9.00pp. The worst six are MNHAX +9.00, HYDB +6.38,
+    XAGG −6.05, NWQIX +5.62, PGNPX +4.55 (on a `bond_net` of 199.63%) and
+    EIHIX +3.25; FAGIX reads −1.88.
+    - **RE-MEASURED 20 NOV 2026 AND THE DENOMINATOR NEARLY DOUBLED.** This
+      read "13 of 17" because `securities2.bond_net` had no sheet header, so
+      the identity could only be tested on the 17 funds whose rows predate
+      6 Apr 2026 — and even those were tested against a seven-month-old
+      `bond_net`. It is now populated on 107 of 109 fund rows and the test
+      runs on 33. The conclusion is unchanged (the sum reconciles, the split
+      does not), the hit RATE is lower on the larger sample, and the figures
+      above are the current ones. The earlier per-fund residuals are not
+      comparable and were dropped rather than kept beside the new ones.
+    - **BOTH SIDES ARE STORED AS DECIMALS** — `bond_net` 0.504, `bb_…` 0.30 —
+      so the sleeve-to-NAV conversion is a bare multiplication. Dividing the
+      buckets by 100 first, as if they were percentage points, puts every
+      high-yield fund 40–99pp out and reads as the identity collapsing.
+  - **THE SUM IS RELIABLE AND THE SPLIT IS NOT, ON TWO FUNDS.** PYTRX reads IG
+    **125.82%** with not-rated **−13.08%**, DFCF **122.05%** with **−23.66%**
+    (20 Nov 2026). A negative not-rated is an offsetting plug, not unrated
+    paper. PYTRX's is partly leverage (`bond_net` 114.45%, `cash_net`
+    −18.20%); **DFCF's is not**,
+    at a `bond_net` of 98.39%. Quote the pair's sum, never either fund's IG
+    figure at face value.
+  - **`not_rated_bond_allocation_generic` is a SECOND, DIFFERENT metric** —
+    YCharts names the `_morn` one "Unrated Bond" and the `_generic` one "Not
+    Rated Bond", both documented on all three tabs. Worth fetching alongside
+    precisely because the one we import goes negative.
 
 ### A benchmark has no composition of its own
 
