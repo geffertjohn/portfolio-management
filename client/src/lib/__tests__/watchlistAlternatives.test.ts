@@ -207,13 +207,93 @@ describe('everything else still matches on the exact category', () => {
       .toEqual(['DFALX'])
   })
 
-  it('does not pool the bond sleeves', () => {
+  /**
+   * The bond sleeves pool across vendor categories, but they are still four
+   * SEPARATE sleeves — a high-yield idea is not an alternative to a core bond
+   * holding. This is the assertion that was previously (and misleadingly)
+   * titled "does not pool the bond sleeves": it passed before the bond sleeves
+   * were pooled and it passes after, because what it actually guards is that
+   * one bond sleeve never bleeds into another.
+   */
+  it('keeps the bond sleeves apart from each other', () => {
     const byKey = watchlistAlternativesByKey([
       idea('VBTLX', 'Intermediate Core Bond', 1),
       idea('EIHIX', 'High Yield Bond', 2),
+      idea('XAGG', 'Multisector Bond', 3),
     ])
     expect(alternativesFor(byKey, 'BIMIX', 'Intermediate Core Bond').map((a) => a.securityId))
       .toEqual(['VBTLX'])
+    expect(alternativesFor(byKey, 'FAGIX', 'High Yield Bond').map((a) => a.securityId))
+      .toEqual(['EIHIX'])
+    expect(alternativesFor(byKey, 'PGNPX', 'Global Bond-USD Hedged').map((a) => a.securityId))
+      .toEqual(['XAGG'])
+  })
+})
+
+describe('the bond sleeves pool across vendor categories', () => {
+  /**
+   * Morningstar's bond vocabulary is finer than the firm's four fixed-income
+   * rows, so within one bond sleeve the vendor categories ARE the substitutes.
+   * Both cases below were LIVE on 18 Dec 2026, not hypothetical, and each left
+   * a holding with no alternatives at all.
+   */
+
+  /**
+   * `multi_sector_fixed_income` carries both `Global Bond-USD Hedged` and
+   * `Multisector Bond`. PGNPX and IAGG are the former; every watched candidate
+   * is the latter. The Hybrid Conservative Balanced annual review showed
+   * "(none)" against PGNPX and the advisor had to name the replacement by hand.
+   */
+  it('offers every multi-sector idea to a global bond holding', () => {
+    const byKey = watchlistAlternativesByKey([
+      idea('DFLEX', 'Multisector Bond', 1),
+      idea('NWQIX', 'Multisector Bond', 2),
+      idea('NWXHX', 'Multisector Bond', 3),
+      idea('RCTIX', 'Multisector Bond', 4),
+      idea('XAGG', 'Multisector Bond', 5),
+    ])
+    expect(alternativesFor(byKey, 'PGNPX', 'Global Bond-USD Hedged').map((a) => a.securityId).sort())
+      .toEqual(['DFLEX', 'NWQIX', 'NWXHX', 'RCTIX', 'XAGG'])
+    // And the reverse direction: a Multisector holding still sees them too.
+    expect(alternativesFor(byKey, 'VMSAX', 'Multisector Bond').map((a) => a.securityId).sort())
+      .toEqual(['DFLEX', 'NWQIX', 'NWXHX', 'RCTIX', 'XAGG'])
+  })
+
+  /**
+   * `ig_intermediate_fixed_income` carries `Intermediate Core Bond` and
+   * `Intermediate Core-Plus Bond`. GIBIX is the book's only core-PLUS holding
+   * and saw zero, while three core ideas competed for the same 41% sleeve.
+   */
+  it('offers core ideas to a core-plus holding', () => {
+    const byKey = watchlistAlternativesByKey([
+      idea('MMNWX', 'Intermediate Core Bond', 1),
+      idea('VBTLX', 'Intermediate Core Bond', 2),
+      idea('WATIX', 'Intermediate Core Bond', 3),
+    ])
+    expect(alternativesFor(byKey, 'GIBIX', 'Intermediate Core-Plus Bond').map((a) => a.securityId).sort())
+      .toEqual(['MMNWX', 'VBTLX', 'WATIX'])
+  })
+
+  // Self-exclusion works across the pool: VBTLX is held in three Foundation
+  // books AND watched, so without it the fund would be its own replacement.
+  it('never offers a bond holding itself from another category in the pool', () => {
+    const byKey = watchlistAlternativesByKey([
+      idea('VBTLX', 'Intermediate Core Bond', 1),
+      idea('WATIX', 'Intermediate Core Bond', 2),
+    ])
+    expect(alternativesFor(byKey, 'VBTLX', 'Intermediate Core-Plus Bond').map((a) => a.securityId))
+      .toEqual(['WATIX'])
+  })
+
+  /**
+   * High yield has ONE mapped category today, so pooling it changes nothing
+   * now. It is pooled precautionarily because a second spelling mapped to an
+   * existing sleeve raises no import warning — that fires on an UNMAPPED
+   * category — so the gap would reopen silently.
+   */
+  it('pools high yield even though one category is mapped to it today', () => {
+    expect(alternativeKey({ security_id: 'MNHAX', category_name: 'High Yield Bond' }))
+      .toBe('sleeve:non_ig_fixed_income')
   })
 })
 
