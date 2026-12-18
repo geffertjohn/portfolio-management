@@ -777,6 +777,47 @@ argument was fetched from the fund provider** because the app held none.
   component is present, and `fixedIncomeReconciles` is null for a fund with no
   bond sleeve rather than false.
 
+**AN UP/DOWN CAPTURE RATIO EXISTS, AND THIS DOCUMENT SAID IT DID NOT** (18 Nov
+2026). `securities2.upside_downside_5y_vs_category` and `_vs_pg` are populated on
+102 and 105 of 164 rows — 42 of 43 held funds, 26 of 28 watched, 31 of 33
+proxies, and correctly null on all 55 stocks. YCharts calls it "Upside/Downside
+Ratio (vs Category) (5Y)".
+
+- **It is not merely stored, it is SCORED.** "Upside/Downside 5Y" is a
+  **10%-weighted row in both cohorts** of `lib/fundScorecard.ts`. So the claim
+  that no capture ratio exists in this system was being made to the committee
+  about a metric the firm's own monitoring scorecard already grades every fund
+  on — the one shape of error this document keeps finding in itself.
+- **IT IS MEASURED AGAINST THE FUND'S CATEGORY OR PEER GROUP, NEVER AGAINST THIS
+  BOOK**, which is why it does not repair the correlation limit below. It says
+  how a fund behaves in up versus down months *for its category*; it cannot say
+  how two holdings move together, and reading it as a contribution to portfolio
+  risk is the same error as reading tracking error as closet indexing.
+- **The limit that genuinely stands is PAIRWISE.** No table carries a
+  correlation or a covariance between two securities, and **YCharts does not
+  sell one**: its `correlation_{1y,3y,5y,10y,15y,20y}` family is *vs Broad Asset
+  Class*, *vs Category* or *vs Peer Group* — fund-against-population, never
+  fund-against-fund. Importing it would add another index-likeness read beside
+  R-squared; it would not let anyone compute what this book's sleeves do
+  together. Say "no pairwise correlation", not "no capture ratio".
+- **The BOOK's own pair is on `portfolio` and NOTHING READS EITHER.**
+  `upside_downside_{1y,3y,5y,all}` and `tracking_error_{1y,3y,5y}` — the bare
+  form, i.e. **vs Broad Asset Class** — are populated 1y and all-time on 18 of
+  19 books (the 3y/5y are null for the same track-record reason as
+  `historical_sharpe_3y`, see `lib/trackRecord.ts`). Hybrid Balanced reads
+  tracking error **1.71%** and up/down **0.948** (1y) / **0.806** (all-time).
+  `grep upside_downside client/src` finds the scorecard and nothing else.
+  **`model_portfolio_benchmarks` carries neither**, and does not need to: the
+  bare form is already measured against the broad asset class rather than
+  against the book's own benchmark.
+- **`portfolio.tracking_error_*` is the basis the firm's own process document
+  names.** APPENDIX E of `process_documents` screens on *"tracking error > 10%
+  vs broad asset class"*, and this is the only column in the system on that
+  basis. No book is near it today — the widest is Equity Income at 9.66%,
+  Hybrid Balanced 1.71%. **`securities2` has no such column**, so the clause
+  cannot be run per holding; `tracking_error_3y` and `_5y` bare are documented
+  on both fund tabs and are the addition that would close it.
+
 ### A fund's actual holdings (`fund_holdings`)
 
 The top 25 positions of each fund, with weights, from the YCharts workbook's
@@ -841,6 +882,24 @@ could say otherwise.
   FTZIX holds 25 names, VBTLX holds 16,290 — but count is only a proxy. Where
   the share is high the list IS the fund; where it is low it is the
   twenty-five largest positions in a long tail.
+- **A FUND RETURNING FEWER THAN 25 ROWS IS THE VENDOR'S ANSWER, NOT A
+  TRUNCATED BLOCK** (checked 19 Nov 2026, after a committee run wrongly called
+  it "a workbook gap, not a 10-position fund"). Eight funds return fewer:
+  **BIMIX, IDHIX, NAMAX, NSMRX, NWQIX, VSMIX and WATIX return exactly 10**, and
+  **BIL returns 19 summing to exactly 100.00%**.
+  - **Three independent figures agree to 0.00pp on every one of the eight** —
+    the row count, the summed weights, and the separately fetched
+    `percent_of_assets_in_top_25_holdings` (BIMIX 30.27 / 30.27, IDHIX 34.71 /
+    34.71, NSMRX 24.70 / 24.70). A truncated sheet block cannot produce that:
+    the stored share is a different YCP metric from the YCI list, so it would
+    still report the full top 25 while the list fell short.
+    `number_of_holdings_generic` also reads 10 on all seven — it is the
+    vendor's count of what it DISCLOSES, not the fund's position count, which
+    is why BIMIX reads 10 while holding something closer to a thousand bonds.
+  - **So the right caveat is the denominator, not a defect.** BIMIX's list is
+    30.27% of the fund and that is all anyone can see of it; saying the
+    workbook failed to fetch the rest asserts a pipeline fault that does not
+    exist and invites someone to go looking for it. Quote the share and move on.
 - **On the BOND side the composition columns remain the better read.** Twenty-
   five loan tranches out of a thousand support no conclusion about credit; the
   DHRIX finding of 9 Nov 2026 came from `investment_grade_bond_allocation_generic`
@@ -3313,6 +3372,61 @@ reconstruction.
 **The one deliberate exception is Allocation → History's "Import allocations"** (Nov 2026), added because an allocation file targets one portfolio and is the thing you are looking at when you want it. It is the opposite of the trap above: explicitly labelled a data import, not a document upload, and it **previews before writing**. It shares `lib/allocationImport.ts` with the Settings card, so neither surface can drift. Do not generalise this into a second upload button elsewhere without the same two properties.
 
 The one exception is **file-storage uploads**, which are contextual by nature and stay where they are: `DocumentsFolderPanel` (security/portfolio Documents tabs), `PositionSizingCheck` (a step inside a review), and Settings → Documents. Those write to Storage, not to DB tables.
+
+### "The app does not hold that" — CHECK THE CATALOGUE BEFORE WRITING IT DOWN
+
+**`scripts/refresh/ycharts-codes.txt` is the whole vendor vocabulary** (2,157 codes
+with per-tab membership, lifted from the add-in reference workbook by
+`extract-ycharts-codes.ts`). It was added to stop a *fabricated* code shipping;
+it is equally the answer to the opposite question — **is a metric we claim not to
+have actually for sale?** Audited 18 Nov 2026, and the answer was yes four times
+over, so the claim is now cheap to check and must be checked. The display name
+is in the cell next to the code; **read it, because the bare form of a ratio is
+"vs Broad Asset Class" and the `_vs_category` / `_vs_pg` suffixes are different
+populations**, which decides whether a column answers the question or a
+neighbouring one.
+
+**Documented on BOTH fund Metrics tabs and not a `securities2` column**, in
+descending order of what it would settle:
+
+- **`yield_to_maturity_generic`** ("Yield to Maturity") and
+  **`average_coupon_generic`**. Both are on `portfolio` and
+  `model_portfolio_benchmarks` already, so the book's YTM can be compared with
+  its benchmark's and **no individual fund's can** — while the committee prompt
+  insists YTM is the right measure for whether a bond sleeve is paid and that
+  SEC yield is not a substitute. `sec_yield_generic` is the only yield
+  `securities2` carries. This is the gap that most often bites: a bond swap
+  cannot be argued on the measure the process says to use.
+- **`high_yield_bond_allocation_generic`** ("High Yield Bond"), the missing third
+  leg of the `_morn` credit identity — see the credit-ladder section above.
+- **`tracking_error_3y` / `_5y`** bare ("Tracking Error (vs Broad Asset Class)"),
+  the exact basis APPENDIX E of the process document screens on. Today the
+  clause can only be run on `_vs_category` or `_vs_pg` and the memo has to say
+  which proxy it used.
+- **`batting_average_{1y,3y,5y,all}`** ("Batting Average (3Y Lookback)") — the
+  share of periods a manager beat its benchmark. Nothing in the scorecard
+  measures consistency as against level, and this is the column for it.
+- **`upside_3y` / `downside_3y` and the `_vs_category` / `_vs_pg` forms**, plus
+  the 3Y ratio. `securities2` stores only the 5Y RATIO, so a 1.3 cannot be
+  resolved into which side it came from, and APPENDIX E tests 3Y *and* 5Y.
+- **`not_rated_bond_allocation_generic`** ("Not Rated Bond") — a second,
+  different metric from the `_morn` one we import ("Unrated Bond"), worth having
+  because ours goes negative.
+- **`rsquared_5y`, `information_ratio_5y`, `beta_{1,3,5}y_vs_category`,
+  `enhanced_*`** (the `enhanced_` family is "vs YCharts Benchmark" rather than
+  vs category). Lower value; listed so the audit is complete.
+
+**Genuinely NOT for sale, so these limits are real and should keep being
+stated:** a **pairwise** correlation or covariance between two securities
+(YCharts sells only fund-against-population); per-holding **performance
+attribution or contribution** (no `attribut*` or `contribut*` code exists in
+2,157); any **industry** breakdown for a fund or a model portfolio (zero
+industry codes — which is why the benchmark's semiconductor weight cannot be
+computed and `holding_profiles` had to be derived from FMP); **convexity**,
+duration-to-worst, key-rate duration or anything option-adjusted; and a
+**peer-group median or average** of a metric — only `*_rank` exists, so
+APPENDIX E's "below peer median" and "> 25bp above peer average" legs stay
+untestable and must be reported as such rather than approximated.
 
 ### One workbook, many sheets (Sep 2026)
 
